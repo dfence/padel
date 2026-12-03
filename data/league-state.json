@@ -35,6 +35,45 @@
   ],
   "rounds": [
     {
+      "id": "9bf09904-d46c-487c-ab98-d57f0c81417c",
+      "date": "2026-12-10",
+      "kind": "split",
+      "matches": [
+        {
+          "id": "636fc3c5-edbe-4e26-a918-dc8a88789275",
+          "time": "19:00",
+          "court": 1,
+          "teamA": [
+            "wesley",
+            "tom"
+          ],
+          "teamB": [
+            "carl",
+            "philip"
+          ],
+          "scoreA": "",
+          "scoreB": "",
+          "substitutes": {}
+        },
+        {
+          "id": "8f04505c-6dc0-4e59-8b6a-b10dcb4c9a1d",
+          "time": "20:30",
+          "court": 2,
+          "teamA": [
+            "ben",
+            "stefan"
+          ],
+          "teamB": [
+            "michel",
+            "geert"
+          ],
+          "scoreA": "",
+          "scoreB": "",
+          "substitutes": {}
+        }
+      ]
+    },
+    {
       "id": "f4a47054-b753-431f-b613-b739462f23d3",
       "date": "2026-12-03",
       "kind": "full",
@@ -51,8 +90,8 @@
             "ben",
             "philip"
           ],
-          "scoreA": "",
-          "scoreB": "",
+          "scoreA": 6,
+          "scoreB": 9,
           "substitutes": {}
         },
         {
@@ -67,8 +106,8 @@
             "geert",
             "stefan"
           ],
-          "scoreA": "",
-          "scoreB": "",
+          "scoreA": 20,
+          "scoreB": 1,
           "substitutes": {
             "michel": "Franky"
           }
