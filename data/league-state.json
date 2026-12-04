@@ -35,6 +35,430 @@
   ],
   "rounds": [
     {
+      "id": "9bf09904-d46c-487c-ab98-d57f0c81417c",
+      "date": "2026-12-10",
+      "kind": "split",
+      "matches": [
+        {
+          "id": "636fc3c5-edbe-4e26-a918-dc8a88789275",
+          "time": "19:00",
+          "court": 1,
+          "twoHalves": true,
+          "teamA": [
+            "wesley",
+            "tom"
+          ],
+          "teamB": [
+            "carl",
+            "philip"
+          ],
+          "scoreA_H1": "",
+          "scoreB_H1": "",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [],
+          "teamB_H2": [],
+          "substitutes": {}
+        },
+        {
+          "id": "8f04505c-6dc0-4e59-8b6a-b10dcb4c9a1d",
+          "time": "20:30",
+          "court": 2,
+          "twoHalves": true,
+          "teamA": [
+            "ben",
+            "stefan"
+          ],
+          "teamB": [
+            "michel",
+            "geert"
+          ],
+          "scoreA_H1": "",
+          "scoreB_H1": "",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [],
+          "teamB_H2": [],
+          "substitutes": {}
+        }
+      ]
+    },
+    {
+      "id": "f4a47054-b753-431f-b613-b739462f23d3",
+      "date": "2026-12-03",
+      "kind": "full",
+      "matches": [
+        {
+          "id": "ad4dd299-824e-4774-ab8d-3d390ed93b80",
+          "time": "19:00",
+          "court": 1,
+          "teamA": [
+            "carl",
+            "tom"
+          ],
+          "teamB": [
+            "ben",
+            "philip"
+          ],
+          "scoreA_H1": "6",
+          "scoreB_H1": "9",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "carl",
+            "tom"
+          ],
+          "teamB_H2": [
+            "ben",
+            "philip"
+          ],
+          "substitutes": {}
+        },
+        {
+          "id": "e8ce3fcd-f1e4-4659-8452-0c905d0a68c3",
+          "time": "19:00",
+          "court": 2,
+          "teamA": [
+            "wesley",
+            "michel"
+          ],
+          "teamB": [
+            "geert",
+            "stefan"
+          ],
+          "scoreA_H1": "20",
+          "scoreB_H1": "1",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "wesley",
+            "michel"
+          ],
+          "teamB_H2": [
+            "geert",
+            "stefan"
+          ],
+          "substitutes": {
+            "michel": "Franky"
+          }
+        }
+      ]
+    },
+    {
+      "id": "27fb03a4-1530-46d2-a398-57b5db2b4dab",
+      "date": "2026-11-26",
+      "kind": "split",
+      "matches": [
+        {
+          "id": "d8818df3-fad3-4fda-bb87-8143e4936597",
+          "time": "19:00",
+          "court": 1,
+          "teamA": [
+            "wesley",
+            "michel"
+          ],
+          "teamB": [
+            "geert",
+            "stefan"
+          ],
+          "scoreA_H1": "22",
+          "scoreB_H1": "17",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "wesley",
+            "michel"
+          ],
+          "teamB_H2": [
+            "geert",
+            "stefan"
+          ],
+          "substitutes": {
+            "stefan": "Luc VD"
+          }
+        },
+        {
+          "id": "36f80d1e-d4e8-4ae9-857a-42eba29d7e9d",
+          "time": "20:30",
+          "court": 2,
+          "teamA": [
+            "carl",
+            "tom"
+          ],
+          "teamB": [
+            "ben",
+            "philip"
+          ],
+          "scoreA_H1": "19",
+          "scoreB_H1": "20",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "carl",
+            "tom"
+          ],
+          "teamB_H2": [
+            "ben",
+            "philip"
+          ],
+          "substitutes": {}
+        }
+      ]
+    },
+    {
+      "id": "e47d99be-9bd0-43f2-9a83-a1d9a4246265",
+      "date": "2026-11-19",
+      "kind": "split",
+      "matches": [
+        {
+          "id": "7cf95407-c73a-4e9c-af2a-84de99fb9ea0",
+          "time": "19:00",
+          "court": 1,
+          "teamA": [
+            "carl",
+            "tom"
+          ],
+          "teamB": [
+            "ben",
+            "philip"
+          ],
+          "scoreA_H1": "17",
+          "scoreB_H1": "13",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "carl",
+            "tom"
+          ],
+          "teamB_H2": [
+            "ben",
+            "philip"
+          ],
+          "substitutes": {
+            "carl": "Yves VL"
+          }
+        },
+        {
+          "id": "3a3af909-d25c-4571-85a8-9dac7b4d92bd",
+          "time": "20:30",
+          "court": 2,
+          "teamA": [
+            "stefan",
+            "michel"
+          ],
+          "teamB": [
+            "geert",
+            "wesley"
+          ],
+          "scoreA_H1": "14",
+          "scoreB_H1": "19",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "stefan",
+            "michel"
+          ],
+          "teamB_H2": [
+            "geert",
+            "wesley"
+          ],
+          "substitutes": {
+            "geert": "David DB",
+            "michel": "Rembert"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c79c544f-2211-4780-8887-82cb2112a538",
+      "date": "2026-11-12",
+      "kind": "full",
+      "matches": [
+        {
+          "id": "6ec11b6e-26ed-426b-af53-8642dc224db3",
+          "time": "19:00",
+          "court": 1,
+          "teamA": [
+            "carl",
+            "tom"
+          ],
+          "teamB": [
+            "ben",
+            "philip"
+          ],
+          "scoreA_H1": "11",
+          "scoreB_H1": "16",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "carl",
+            "tom"
+          ],
+          "teamB_H2": [
+            "ben",
+            "philip"
+          ],
+          "substitutes": {
+            "tom": "David DB"
+          }
+        },
+        {
+          "id": "8027340c-deb0-45fc-a14e-a2628fcbf4ec",
+          "time": "19:00",
+          "court": 2,
+          "teamA": [
+            "stefan",
+            "michel"
+          ],
+          "teamB": [
+            "geert",
+            "wesley"
+          ],
+          "scoreA_H1": "9",
+          "scoreB_H1": "16",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "stefan",
+            "michel"
+          ],
+          "teamB_H2": [
+            "geert",
+            "wesley"
+          ],
+          "substitutes": {
+            "wesley": "Mo",
+            "geert": "Rembert"
+          }
+        }
+      ]
+    },
+    {
+      "id": "3147c802-8dff-40f6-9126-c727f4d063b1",
+      "date": "2026-11-05",
+      "kind": "split",
+      "matches": [
+        {
+          "id": "0ac42f4e-0412-4f98-998f-7f0f5df6f5f4",
+          "time": "19:00",
+          "court": 1,
+          "teamA": [
+            "stefan",
+            "michel"
+          ],
+          "teamB": [
+            "geert",
+            "wesley"
+          ],
+          "scoreA_H1": "15",
+          "scoreB_H1": "13",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "stefan",
+            "michel"
+          ],
+          "teamB_H2": [
+            "geert",
+            "wesley"
+          ],
+          "substitutes": {
+            "michel": "Kris VA"
+          }
+        },
+        {
+          "id": "d0afcbae-329f-4e21-a784-9e176052592a",
+          "time": "20:30",
+          "court": 2,
+          "teamA": [
+            "carl",
+            "tom"
+          ],
+          "teamB": [
+            "ben",
+            "philip"
+          ],
+          "scoreA_H1": "10",
+          "scoreB_H1": "13",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "carl",
+            "tom"
+          ],
+          "teamB_H2": [
+            "ben",
+            "philip"
+          ],
+          "substitutes": {
+            "carl": "Bart J",
+            "philip": "Pascal VL"
+          }
+        }
+      ]
+    },
+    {
+      "id": "37659f80-d628-443a-9ae9-beb243a46a1d",
+      "date": "2026-10-29",
+      "kind": "split",
+      "matches": [
+        {
+          "id": "fd4b04fe-0d7d-4b8e-8270-4e158d6bc635",
+          "time": "19:00",
+          "court": 1,
+          "teamA": [
+            "carl",
+            "philip"
+          ],
+          "teamB": [
+            "stefan",
+            "tom"
+          ],
+          "scoreA_H1": "15",
+          "scoreB_H1": "4",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "carl",
+            "philip"
+          ],
+          "teamB_H2": [
+            "stefan",
+            "tom"
+          ],
+          "substitutes": {
+            "philip": "Pascal VL"
+          }
+        },
+        {
+          "id": "82fdb5a1-abdd-4a19-b884-1ab53bb40151",
+          "time": "20:30",
+          "court": 2,
+          "teamA": [
+            "ben",
+            "wesley"
+          ],
+          "teamB": [
+            "geert",
+            "michel"
+          ],
+          "scoreA_H1": "17",
+          "scoreB_H1": "14",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "ben",
+            "wesley"
+          ],
+          "teamB_H2": [
+            "geert",
+            "michel"
+          ],
+          "substitutes": {}
+        }
+      ]
+    },
+    {
       "id": "e91c7654-01f1-436c-a58c-ca077b1bc0c6",
       "date": "2026-10-22",
       "kind": "full",
@@ -51,8 +475,18 @@
             "ben",
             "philip"
           ],
-          "scoreA": "",
-          "scoreB": "",
+          "scoreA_H1": "19",
+          "scoreB_H1": "8",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "carl",
+            "tom"
+          ],
+          "teamB_H2": [
+            "ben",
+            "philip"
+          ],
           "substitutes": {}
         },
         {
@@ -67,9 +501,21 @@
             "michel",
             "wesley"
           ],
-          "scoreA": "",
-          "scoreB": "",
-          "substitutes": {}
+          "scoreA_H1": "20",
+          "scoreB_H1": "11",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "stefan",
+            "geert"
+          ],
+          "teamB_H2": [
+            "michel",
+            "wesley"
+          ],
+          "substitutes": {
+            "geert": "Pascal N"
+          }
         }
       ]
     },
@@ -90,8 +536,18 @@
             "ben",
             "geert"
           ],
-          "scoreA": 20,
-          "scoreB": 17,
+          "scoreA_H1": "20",
+          "scoreB_H1": "17",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "carl",
+            "wesley"
+          ],
+          "teamB_H2": [
+            "ben",
+            "geert"
+          ],
           "substitutes": {
             "geert": "Arne"
           }
@@ -108,8 +564,18 @@
             "philip",
             "tom"
           ],
-          "scoreA": 20,
-          "scoreB": 9,
+          "scoreA_H1": "20",
+          "scoreB_H1": "9",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "stefan",
+            "michel"
+          ],
+          "teamB_H2": [
+            "philip",
+            "tom"
+          ],
           "substitutes": {
             "stefan": "Pascal N",
             "tom": "Pieter VA",
@@ -135,8 +601,18 @@
             "tom",
             "stefan"
           ],
-          "scoreA": "13",
-          "scoreB": "15",
+          "scoreA_H1": "13",
+          "scoreB_H1": "15",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "philip",
+            "michel"
+          ],
+          "teamB_H2": [
+            "tom",
+            "stefan"
+          ],
           "substitutes": {}
         },
         {
@@ -151,8 +627,18 @@
             "geert",
             "wesley"
           ],
-          "scoreA": "18",
-          "scoreB": "6",
+          "scoreA_H1": "18",
+          "scoreB_H1": "6",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "ben",
+            "carl"
+          ],
+          "teamB_H2": [
+            "geert",
+            "wesley"
+          ],
           "substitutes": {
             "geert": "Pascal DB"
           }
@@ -176,8 +662,18 @@
             "stefan",
             "philip"
           ],
-          "scoreA": 12,
-          "scoreB": 17,
+          "scoreA_H1": "12",
+          "scoreB_H1": "17",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "tom",
+            "michel"
+          ],
+          "teamB_H2": [
+            "stefan",
+            "philip"
+          ],
           "substitutes": {
             "tom": "David VA"
           }
@@ -194,8 +690,18 @@
             "ben",
             "wesley"
           ],
-          "scoreA": 19,
-          "scoreB": 16,
+          "scoreA_H1": "19",
+          "scoreB_H1": "16",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [
+            "carl",
+            "geert"
+          ],
+          "teamB_H2": [
+            "ben",
+            "wesley"
+          ],
           "substitutes": {}
         }
       ]

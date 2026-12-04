@@ -89,17 +89,6 @@
             </table>
           </div>
         </article>
-
-        <article class="panel roster-panel">
-          <div class="panel-title">
-            <div>
-              <p class="eyebrow">Vaste groep</p>
-              <h2>Spelers</h2>
-            </div>
-            <button class="small admin-only" id="save-players" type="button">Opslaan</button>
-          </div>
-          <div id="players-list" class="players-list"></div>
-        </article>
       </section>
 
       <section class="panel">
@@ -111,6 +100,17 @@
           <button class="small danger admin-only" id="clear-rounds" type="button">Rondes wissen</button>
         </div>
         <div id="rounds" class="rounds"></div>
+      </section>
+
+      <section class="panel roster-panel">
+        <div class="panel-title">
+          <div>
+            <p class="eyebrow">Vaste groep</p>
+            <h2>Spelers</h2>
+          </div>
+          <button class="small admin-only" id="save-players" type="button">Opslaan</button>
+        </div>
+        <div id="players-list" class="players-list"></div>
       </section>
 
       <section class="panel admin-panel admin-only" id="admin-setup">
@@ -156,17 +156,43 @@
           </div>
           <button class="small ghost mark-sub admin-only" type="button">Vervanger</button>
         </div>
-        <div class="teams">
-          <div class="team" data-team="a">
-            <p></p>
-            <input inputmode="numeric" min="0" max="99" type="number" aria-label="Score team A">
-          </div>
-          <strong>vs</strong>
-          <div class="team" data-team="b">
-            <p></p>
-            <input inputmode="numeric" min="0" max="99" type="number" aria-label="Score team B">
+
+        <div class="half" data-half="1">
+          <p class="label half-label">Eerste Helft</p>
+          <div class="teams">
+            <div class="team" data-team="a">
+              <p></p>
+              <input inputmode="numeric" min="0" max="99" type="number" data-score="scoreA_H1" aria-label="Score team A 1e helft">
+            </div>
+            <strong>vs</strong>
+            <div class="team" data-team="b">
+              <p></p>
+              <input inputmode="numeric" min="0" max="99" type="number" data-score="scoreB_H1" aria-label="Score team B 1e helft">
+            </div>
           </div>
         </div>
+
+        <div class="half half2" data-half="2">
+          <p class="label half-label">Tweede Helft</p>
+          <div class="teams">
+            <div class="team" data-team="a2">
+              <div class="h2-selects">
+                <select class="h2-player" data-h2team="teamA_H2" data-slot="0" aria-label="Speler 1 team A 2e helft"></select>
+                <select class="h2-player" data-h2team="teamA_H2" data-slot="1" aria-label="Speler 2 team A 2e helft"></select>
+              </div>
+              <input inputmode="numeric" min="0" max="99" type="number" data-score="scoreA_H2" aria-label="Score team A 2e helft">
+            </div>
+            <strong>vs</strong>
+            <div class="team" data-team="b2">
+              <div class="h2-selects">
+                <select class="h2-player" data-h2team="teamB_H2" data-slot="0" aria-label="Speler 1 team B 2e helft"></select>
+                <select class="h2-player" data-h2team="teamB_H2" data-slot="1" aria-label="Speler 2 team B 2e helft"></select>
+              </div>
+              <input inputmode="numeric" min="0" max="99" type="number" data-score="scoreB_H2" aria-label="Score team B 2e helft">
+            </div>
+          </div>
+        </div>
+
         <div class="subs"></div>
       </article>
     </template>

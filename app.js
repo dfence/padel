@@ -82,9 +82,37 @@ function normalizeLoadedState(loadedState) {
 
   return {
     players: orderedPlayersOrCurrent(loadedState.players),
-    rounds: Array.isArray(loadedState.rounds) ? loadedState.rounds : [],
+    rounds: migrateRoundsToHalves(loadedState.rounds || []),
     roundType: loadedState.roundType || "auto"
   };
+}
+
+function migrateRoundsToHalves(rounds) {
+  return rounds.map((round) => ({
+    ...round,
+    matches: round.matches.map((match) => {
+      // Already in new format: ensure twoHalves flag exists (default false for safety)
+      if (match.scoreA_H1 !== undefined) {
+        return {
+          ...match,
+          twoHalves: match.twoHalves === true
+        };
+      }
+      // Legacy single-half match: migrate score into H1, mark as single-half
+      return {
+        ...match,
+        twoHalves: false,
+        scoreA_H1: match.scoreA ?? "",
+        scoreB_H1: match.scoreB ?? "",
+        scoreA_H2: "",
+        scoreB_H2: "",
+        teamA_H2: [],
+        teamB_H2: [],
+        scoreA: undefined,
+        scoreB: undefined
+      };
+    })
+  }));
 }
 
 function orderedPlayersOrCurrent(players) {
@@ -229,7 +257,19 @@ function nextRoundDate() {
 }
 
 function hasCompleteScore(match) {
-  return match.scoreA !== "" && match.scoreB !== "";
+  const h1Complete = match.scoreA_H1 !== "" && match.scoreB_H1 !== "";
+  // Legacy single-half match: only H1 is required.
+  if (match.twoHalves !== true) {
+    return h1Complete;
+  }
+  // Two-halves match: both halves must be complete, and H2 teams must be chosen.
+  const h2Complete = match.scoreA_H2 !== "" && match.scoreB_H2 !== "";
+  const h2TeamsChosen = teamHasTwoPlayers(match.teamA_H2) && teamHasTwoPlayers(match.teamB_H2);
+  return h1Complete && h2Complete && h2TeamsChosen;
+}
+
+function teamHasTwoPlayers(team) {
+  return Array.isArray(team) && team.length === 2 && Boolean(team[0]) && Boolean(team[1]);
 }
 
 function getNextRoundInfo() {
@@ -269,15 +309,30 @@ function computeStats() {
 
   for (const round of state.rounds) {
     for (const match of round.matches) {
-      const scoreA = Number(match.scoreA);
-      const scoreB = Number(match.scoreB);
-      const hasScore =
-        match.scoreA !== "" &&
-        match.scoreB !== "" &&
-        Number.isFinite(scoreA) &&
-        Number.isFinite(scoreB);
+      const isTwoHalves = match.twoHalves === true;
+      const scoreA_H1 = Number(match.scoreA_H1);
+      const scoreB_H1 = Number(match.scoreB_H1);
+      const scoreA_H2 = Number(match.scoreA_H2);
+      const scoreB_H2 = Number(match.scoreB_H2);
 
-      for (const playerId of [...match.teamA, ...match.teamB]) {
+      const h1Complete =
+        match.scoreA_H1 !== "" &&
+        match.scoreB_H1 !== "" &&
+        Number.isFinite(scoreA_H1) &&
+        Number.isFinite(scoreB_H1);
+
+      const h2Complete =
+        match.scoreA_H2 !== "" &&
+        match.scoreB_H2 !== "" &&
+        Number.isFinite(scoreA_H2) &&
+        Number.isFinite(scoreB_H2) &&
+        teamHasTwoPlayers(match.teamA_H2) &&
+        teamHasTwoPlayers(match.teamB_H2);
+
+      const hasScore = isTwoHalves ? (h1Complete && h2Complete) : h1Complete;
+
+      // Count matches and time slots from H1 (H1 teams are fixed)
+      for (const playerId of [...(match.teamA || []), ...(match.teamB || [])]) {
         const row = stats.get(playerId);
         if (!row) continue;
         row.matches += hasScore ? 1 : 0;
@@ -287,8 +342,18 @@ function computeStats() {
 
       if (!hasScore) continue;
 
-      addTeamScore(stats, match.teamA, scoreA, match.substitutes || {});
-      addTeamScore(stats, match.teamB, scoreB, match.substitutes || {});
+      // Add H1 scores (no penalty here; penalty applied once per match below)
+      addTeamScore(stats, match.teamA || [], scoreA_H1);
+      addTeamScore(stats, match.teamB || [], scoreB_H1);
+
+      // Add H2 scores for two-halves matches
+      if (isTwoHalves) {
+        addTeamScore(stats, match.teamA_H2 || [], scoreA_H2);
+        addTeamScore(stats, match.teamB_H2 || [], scoreB_H2);
+      }
+
+      // Apply the whole-match penalty once per substituted fixed player
+      applyMatchPenalties(stats, match.substitutes || {});
     }
   }
 
@@ -302,13 +367,20 @@ function computeStats() {
   });
 }
 
-function addTeamScore(stats, team, score, substitutes) {
+function addTeamScore(stats, team, score) {
   for (const playerId of team) {
     const row = stats.get(playerId);
     if (!row) continue;
-    const penalty = substitutes[playerId] ? PENALTY_GAMES : 0;
-    row.games += score - penalty;
-    row.penalties += penalty;
+    row.games += score;
+  }
+}
+
+function applyMatchPenalties(stats, substitutes) {
+  for (const playerId of Object.keys(substitutes || {})) {
+    const row = stats.get(playerId);
+    if (!row) continue;
+    row.games -= PENALTY_GAMES;
+    row.penalties += PENALTY_GAMES;
   }
 }
 
@@ -353,10 +425,15 @@ function createRound(date, kind) {
     id: crypto.randomUUID(),
     time: "19:00",
     court: index + 1,
+    twoHalves: true,
     teamA: pairing.teamA,
     teamB: pairing.teamB,
-    scoreA: "",
-    scoreB: "",
+    scoreA_H1: "",
+    scoreB_H1: "",
+    scoreA_H2: "",
+    scoreB_H2: "",
+    teamA_H2: [],
+    teamB_H2: [],
     substitutes: {}
   }));
 
@@ -510,20 +587,55 @@ function renderMatch(round, match) {
   card.querySelector(".match-time").textContent = `Match ${match.court} om ${match.time}`;
   card.querySelector("h3").textContent = `Match ${match.court}`;
 
+  const isTwoHalves = match.twoHalves === true;
+
+  // --- First half (fixed teams) ---
   const teamA = card.querySelector('[data-team="a"]');
   const teamB = card.querySelector('[data-team="b"]');
   teamA.querySelector("p").innerHTML = renderTeam(match.teamA, match.substitutes);
   teamB.querySelector("p").innerHTML = renderTeam(match.teamB, match.substitutes);
 
-  const scoreA = teamA.querySelector("input");
-  const scoreB = teamB.querySelector("input");
-  scoreA.value = match.scoreA;
-  scoreB.value = match.scoreB;
-  scoreA.dataset.score = "scoreA";
-  scoreB.dataset.score = "scoreB";
-  scoreA.disabled = !isAdmin;
-  scoreB.disabled = !isAdmin;
+  const scoreA_H1 = teamA.querySelector("input");
+  const scoreB_H1 = teamB.querySelector("input");
+  scoreA_H1.value = match.scoreA_H1 ?? "";
+  scoreB_H1.value = match.scoreB_H1 ?? "";
+  scoreA_H1.disabled = !isAdmin;
+  scoreB_H1.disabled = !isAdmin;
 
+  // The H1 label only needs the "Eerste Helft" wording for two-halves matches.
+  const h1Label = card.querySelector('[data-half="1"] .half-label');
+  if (h1Label) h1Label.textContent = isTwoHalves ? "Eerste Helft" : "Uitslag";
+
+  // --- Second half (operator-chosen teams) ---
+  const half2 = card.querySelector('[data-half="2"]');
+  if (!isTwoHalves) {
+    // Legacy single-half match: no second half at all.
+    half2.remove();
+  } else {
+    const activePlayers = [...(match.teamA || []), ...(match.teamB || [])];
+    const teamA_H2 = Array.isArray(match.teamA_H2) ? match.teamA_H2 : [];
+    const teamB_H2 = Array.isArray(match.teamB_H2) ? match.teamB_H2 : [];
+    const selected = { teamA_H2, teamB_H2 };
+
+    half2.querySelectorAll("select.h2-player").forEach((select) => {
+      const teamKey = select.dataset.h2team;
+      const slot = Number(select.dataset.slot);
+      select.disabled = !isAdmin;
+      select.replaceChildren(buildH2Option("", "— kies speler —"), ...activePlayers.map((playerId) =>
+        buildH2Option(playerId, h2PlayerLabel(playerId, match.substitutes))
+      ));
+      select.value = selected[teamKey][slot] || "";
+    });
+
+    const scoreA_H2 = half2.querySelector('[data-team="a2"] input');
+    const scoreB_H2 = half2.querySelector('[data-team="b2"] input');
+    scoreA_H2.value = match.scoreA_H2 ?? "";
+    scoreB_H2.value = match.scoreB_H2 ?? "";
+    scoreA_H2.disabled = !isAdmin;
+    scoreB_H2.disabled = !isAdmin;
+  }
+
+  // --- Substitutes note ---
   const subs = Object.entries(match.substitutes || {});
   const subsContainer = card.querySelector(".subs");
   if (subs.length) {
@@ -537,6 +649,18 @@ function renderMatch(round, match) {
   }
 
   return card;
+}
+
+function buildH2Option(value, label) {
+  const option = document.createElement("option");
+  option.value = value;
+  option.textContent = label;
+  return option;
+}
+
+function h2PlayerLabel(playerId, substitutes = {}) {
+  const sub = substitutes[playerId];
+  return sub ? `${playerName(playerId)} (${sub})` : playerName(playerId);
 }
 
 function renderTeam(team, substitutes = {}) {
@@ -637,7 +761,12 @@ function buildScoreLog() {
     lines.push("");
 
     round.matches.forEach((match) => {
-      lines.push(`- Match ${match.court} om ${match.time}: ${renderTeamPlain(match.teamA, match.substitutes)} ${match.scoreA}-${match.scoreB} ${renderTeamPlain(match.teamB, match.substitutes)}`);
+      if (match.twoHalves === true) {
+        lines.push(`- Match ${match.court} om ${match.time} (Eerste Helft): ${renderTeamPlain(match.teamA, match.substitutes)} ${match.scoreA_H1}-${match.scoreB_H1} ${renderTeamPlain(match.teamB, match.substitutes)}`);
+        lines.push(`  Tweede Helft: ${renderTeamPlain(match.teamA_H2, match.substitutes)} ${match.scoreA_H2}-${match.scoreB_H2} ${renderTeamPlain(match.teamB_H2, match.substitutes)}`);
+      } else {
+        lines.push(`- Match ${match.court} om ${match.time}: ${renderTeamPlain(match.teamA, match.substitutes)} ${match.scoreA_H1}-${match.scoreB_H1} ${renderTeamPlain(match.teamB, match.substitutes)}`);
+      }
     });
 
     const substitutions = round.matches.flatMap((match) => {
@@ -726,14 +855,30 @@ els.savePlayers.addEventListener("click", async () => {
 
 els.rounds.addEventListener("change", async (event) => {
   if (!isAdmin) return;
-  const input = event.target.closest("input[data-score]");
-  if (!input) return;
   const card = event.target.closest(".match-card");
+  if (!card) return;
   const { match } = findMatch(card.dataset.roundId, card.dataset.matchId);
   if (!match) return;
-  match[input.dataset.score] = input.value === "" ? "" : Number(input.value);
-  await saveState();
-  render();
+
+  // Score input (H1 or H2)
+  const input = event.target.closest("input[data-score]");
+  if (input) {
+    match[input.dataset.score] = input.value === "" ? "" : Number(input.value);
+    await saveState();
+    render();
+    return;
+  }
+
+  // Second-half team selection dropdown
+  const select = event.target.closest("select.h2-player");
+  if (select) {
+    const teamKey = select.dataset.h2team; // "teamA_H2" or "teamB_H2"
+    const slot = Number(select.dataset.slot);
+    if (!Array.isArray(match[teamKey])) match[teamKey] = [];
+    match[teamKey][slot] = select.value;
+    await saveState();
+    render();
+  }
 });
 
 els.rounds.addEventListener("click", async (event) => {
@@ -834,7 +979,7 @@ els.importData.addEventListener("change", async (event) => {
     }
     state = {
       players: imported.players,
-      rounds: Array.isArray(imported.rounds) ? imported.rounds : [],
+      rounds: migrateRoundsToHalves(Array.isArray(imported.rounds) ? imported.rounds : []),
       roundType: imported.roundType || "auto"
     };
     await saveState();
@@ -879,8 +1024,15 @@ function loadDemoRounds() {
     const kind = index % 3 === 0 ? "full" : "split";
     const round = createRound(addWeeks(COMPETITION_START_DATE, weeksFromStart), kind);
     round.matches.forEach((match, matchIndex) => {
-      match.scoreA = scorePairs[index][matchIndex][0];
-      match.scoreB = scorePairs[index][matchIndex][1];
+      const [a, b] = scorePairs[index][matchIndex];
+      // First half uses the generated fixed teams
+      match.scoreA_H1 = a;
+      match.scoreB_H1 = b;
+      // Second half: re-pair the same four players and give a demo score
+      match.teamA_H2 = [match.teamA[0], match.teamB[0]];
+      match.teamB_H2 = [match.teamA[1], match.teamB[1]];
+      match.scoreA_H2 = b;
+      match.scoreB_H2 = a;
     });
     if (index === 2) {
       round.matches[0].substitutes[round.matches[0].teamA[1]] = "Demo-invaller";
