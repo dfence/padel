@@ -79,7 +79,9 @@
           "scoreB_H2": "",
           "teamA_H2": [],
           "teamB_H2": [],
-          "substitutes": {}
+          "substitutes": {
+            "michel": "Mathias H"
+          }
         }
       ]
     },
@@ -112,7 +114,8 @@
             "ben",
             "philip"
           ],
-          "substitutes": {}
+          "substitutes": {},
+          "twoHalves": false
         },
         {
           "id": "e8ce3fcd-f1e4-4659-8452-0c905d0a68c3",
@@ -140,7 +143,8 @@
           ],
           "substitutes": {
             "michel": "Franky"
-          }
+          },
+          "twoHalves": false
         }
       ]
     },
@@ -175,7 +179,8 @@
           ],
           "substitutes": {
             "stefan": "Luc VD"
-          }
+          },
+          "twoHalves": false
         },
         {
           "id": "36f80d1e-d4e8-4ae9-857a-42eba29d7e9d",
@@ -201,7 +206,8 @@
             "ben",
             "philip"
           ],
-          "substitutes": {}
+          "substitutes": {},
+          "twoHalves": false
         }
       ]
     },
@@ -236,7 +242,8 @@
           ],
           "substitutes": {
             "carl": "Yves VL"
-          }
+          },
+          "twoHalves": false
         },
         {
           "id": "3a3af909-d25c-4571-85a8-9dac7b4d92bd",
@@ -265,7 +272,8 @@
           "substitutes": {
             "geert": "David DB",
             "michel": "Rembert"
-          }
+          },
+          "twoHalves": false
         }
       ]
     },
@@ -300,7 +308,8 @@
           ],
           "substitutes": {
             "tom": "David DB"
-          }
+          },
+          "twoHalves": false
         },
         {
           "id": "8027340c-deb0-45fc-a14e-a2628fcbf4ec",
@@ -329,7 +338,8 @@
           "substitutes": {
             "wesley": "Mo",
             "geert": "Rembert"
-          }
+          },
+          "twoHalves": false
         }
       ]
     },
@@ -364,7 +374,8 @@
           ],
           "substitutes": {
             "michel": "Kris VA"
-          }
+          },
+          "twoHalves": false
         },
         {
           "id": "d0afcbae-329f-4e21-a784-9e176052592a",
@@ -393,7 +404,8 @@
           "substitutes": {
             "carl": "Bart J",
             "philip": "Pascal VL"
-          }
+          },
+          "twoHalves": false
         }
       ]
     },
@@ -428,7 +440,8 @@
           ],
           "substitutes": {
             "philip": "Pascal VL"
-          }
+          },
+          "twoHalves": false
         },
         {
           "id": "82fdb5a1-abdd-4a19-b884-1ab53bb40151",
@@ -454,7 +467,8 @@
             "geert",
             "michel"
           ],
-          "substitutes": {}
+          "substitutes": {},
+          "twoHalves": false
         }
       ]
     },
@@ -487,7 +501,8 @@
             "ben",
             "philip"
           ],
-          "substitutes": {}
+          "substitutes": {},
+          "twoHalves": false
         },
         {
           "id": "4b7a7177-4aee-46a7-91df-5dd433ae4277",
@@ -515,7 +530,8 @@
           ],
           "substitutes": {
             "geert": "Pascal N"
-          }
+          },
+          "twoHalves": false
         }
       ]
     },
@@ -550,7 +566,8 @@
           ],
           "substitutes": {
             "geert": "Arne"
-          }
+          },
+          "twoHalves": false
         },
         {
           "id": "075136b7-8397-4133-b5f7-d000cc1b1483",
@@ -580,7 +597,8 @@
             "stefan": "Pascal N",
             "tom": "Pieter VA",
             "philip": "Mo"
-          }
+          },
+          "twoHalves": false
         }
       ]
     },
@@ -613,7 +631,8 @@
             "tom",
             "stefan"
           ],
-          "substitutes": {}
+          "substitutes": {},
+          "twoHalves": false
         },
         {
           "id": "20261001-0000-4000-8000-000000000003",
@@ -641,7 +660,8 @@
           ],
           "substitutes": {
             "geert": "Pascal DB"
-          }
+          },
+          "twoHalves": false
         }
       ]
     },
@@ -676,7 +696,8 @@
           ],
           "substitutes": {
             "tom": "David VA"
-          }
+          },
+          "twoHalves": false
         },
         {
           "id": "20261008-0000-4000-8000-000000000005",
@@ -702,7 +723,8 @@
             "ben",
             "wesley"
           ],
-          "substitutes": {}
+          "substitutes": {},
+          "twoHalves": false
         }
       ]
     }
