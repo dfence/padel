@@ -47,10 +47,8 @@
           <button data-round-type="full" type="button">Alles 19:00</button>
           <button data-round-type="split" type="button">Split</button>
         </div>
-        <button class="primary" id="generate-round" type="button">Volgende ronde maken + opslaan</button>
         <button class="primary" id="publish-data" type="button">Opslaan op website</button>
         <a class="ghost admin-setup-link" href="#admin-setup">Website koppelen</a>
-        <button class="ghost" id="load-demo" type="button">Demo laden</button>
       </section>
 
       <section class="grid">
@@ -60,7 +58,6 @@
               <p class="eyebrow">Competitie</p>
               <h2>Klassement</h2>
             </div>
-            <button class="small admin-only" id="reset-demo" type="button">Reset</button>
           </div>
           <div id="leaderboard-cards" class="leaderboard-cards"></div>
           <div class="table-wrap">
@@ -91,15 +88,15 @@
         </article>
       </section>
 
-      <section class="panel">
+      <section class="panel upcoming-panel">
         <div class="panel-title">
           <div>
-            <p class="eyebrow">Planning en uitslagen</p>
-            <h2>Rondes</h2>
+            <p class="eyebrow">Nieuwe competitie</p>
+            <h2>Volgende donderdag</h2>
           </div>
-          <button class="small danger admin-only" id="clear-rounds" type="button">Rondes wissen</button>
+          <button class="small primary admin-only" id="generate-round" type="button">Volgende ronde maken + opslaan</button>
         </div>
-        <div id="rounds" class="rounds"></div>
+        <div id="upcoming-rounds" class="upcoming-rounds"></div>
       </section>
 
       <section class="panel roster-panel">

@@ -35,6 +35,55 @@
   ],
   "rounds": [
     {
+      "id": "9ef49b2b-a319-4907-8da8-16c8687ba5d4",
+      "date": "2026-12-17",
+      "kind": "split",
+      "matches": [
+        {
+          "id": "eb1428d3-c079-4ae9-aeeb-05d685dea89e",
+          "time": "19:00",
+          "court": 1,
+          "twoHalves": true,
+          "teamA": [
+            "philip",
+            "tom"
+          ],
+          "teamB": [
+            "carl",
+            "wesley"
+          ],
+          "scoreA_H1": "",
+          "scoreB_H1": "",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [],
+          "teamB_H2": [],
+          "substitutes": {}
+        },
+        {
+          "id": "6db2c88c-1abe-4891-a530-bf4b4ed2b0db",
+          "time": "20:30",
+          "court": 2,
+          "twoHalves": true,
+          "teamA": [
+            "geert",
+            "ben"
+          ],
+          "teamB": [
+            "stefan",
+            "michel"
+          ],
+          "scoreA_H1": "",
+          "scoreB_H1": "",
+          "scoreA_H2": "",
+          "scoreB_H2": "",
+          "teamA_H2": [],
+          "teamB_H2": [],
+          "substitutes": {}
+        }
+      ]
+    },
+    {
       "id": "9bf09904-d46c-487c-ab98-d57f0c81417c",
       "date": "2026-12-10",
       "kind": "split",

@@ -2,6 +2,8 @@ const ADMIN_CODE = "padel26/27";
 const PENALTY_GAMES = 2;
 const COMPETITION_START_DATE = "2026-10-01";
 const GITHUB_API_URL = "https://api.github.com/repos/dfence/padel/contents/data/league-state.json";
+// New competition starts here — frequency history only counts rounds from this date onward.
+const NEW_COMPETITION_START_DATE = "2026-12-17";
 
 const defaultState = {
   players: [
@@ -38,12 +40,9 @@ const els = {
   leaderboardCards: document.querySelector("#leaderboard-cards"),
   playersList: document.querySelector("#players-list"),
   savePlayers: document.querySelector("#save-players"),
-  rounds: document.querySelector("#rounds"),
+  rounds: document.querySelector("#upcoming-rounds"),
   generateRound: document.querySelector("#generate-round"),
   storageState: document.querySelector("#storage-state"),
-  loadDemo: document.querySelector("#load-demo"),
-  clearRounds: document.querySelector("#clear-rounds"),
-  resetDemo: document.querySelector("#reset-demo"),
   exportData: document.querySelector("#export-data"),
   exportLog: document.querySelector("#export-log"),
   importData: document.querySelector("#import-data"),
@@ -120,10 +119,6 @@ function orderedPlayersOrCurrent(players) {
   const hasSamePlayers = DEFAULT_PLAYER_ORDER.every((id) => playersById.has(id));
   if (!hasSamePlayers) return players;
   return DEFAULT_PLAYER_ORDER.map((id) => playersById.get(id));
-}
-
-function hasAnyCompleteScoreInRounds(rounds) {
-  return rounds.some((round) => round.matches.some(hasCompleteScore));
 }
 
 async function loadStaticState() {
@@ -251,9 +246,8 @@ function addWeeks(dateString, weeks) {
 }
 
 function nextRoundDate() {
-  if (!state.rounds.length) return COMPETITION_START_DATE;
-  const latest = state.rounds.reduce((max, round) => (round.date > max ? round.date : max), state.rounds[0].date);
-  return addWeeks(latest, 1);
+  // New competition: base the date on the new competition start date.
+  return NEW_COMPETITION_START_DATE;
 }
 
 function hasCompleteScore(match) {
@@ -273,7 +267,10 @@ function teamHasTwoPlayers(team) {
 }
 
 function getNextRoundInfo() {
+  // Only look for an open (unscored) round within the NEW competition.
+  // Old-competition rounds (including the unscored 2026-12-10 round) are archived.
   const openRound = [...state.rounds]
+    .filter((round) => round.date >= NEW_COMPETITION_START_DATE)
     .sort((a, b) => a.date.localeCompare(b.date))
     .find((round) => round.matches.some((match) => !hasCompleteScore(match)));
 
@@ -307,7 +304,11 @@ function computeStats() {
     ])
   );
 
-  for (const round of state.rounds) {
+  // Scoreboard is for the NEW competition only — old-competition rounds
+  // (archived in data/league-state.json) are excluded here.
+  const scoredRounds = state.rounds.filter((round) => round.date >= NEW_COMPETITION_START_DATE);
+
+  for (const round of scoredRounds) {
     for (const match of round.matches) {
       const isTwoHalves = match.twoHalves === true;
       const scoreA_H1 = Number(match.scoreA_H1);
@@ -386,28 +387,362 @@ function applyMatchPenalties(stats, substitutes) {
 
 function roundKindForNext() {
   if (state.roundType !== "auto") return state.roundType;
+  // Pattern is based on the total number of rounds (old + new), as per D10.
   return state.rounds.length % 3 === 0 ? "full" : "split";
 }
 
-function generatePairings() {
-  const ranked = computeStats();
-  const order = ranked.map((row) => row.id);
-  return [
-    {
-      teamA: [order[0], order[7]],
-      teamB: [order[1], order[6]]
-    },
-    {
-      teamA: [order[2], order[5]],
-      teamB: [order[3], order[4]]
+// --- Frequency engine (Phase A) ---
+
+/**
+ * Build pair frequency maps from all rounds in the NEW competition only.
+ * Returns { teamed: Map<string, number>, opposed: Map<string, number> }
+ * where each key is a pair "playerA|playerB" (alphabetically sorted).
+ */
+function buildPairFrequency() {
+  const teamed = new Map();
+  const opposed = new Map();
+
+  // Only count rounds from the new competition start date onward
+  const newRounds = state.rounds.filter((round) => round.date >= NEW_COMPETITION_START_DATE);
+
+  for (const round of newRounds) {
+    for (const match of round.matches) {
+      // Only count H1 teams (fixed teams decided by program)
+      const teamA = match.teamA || [];
+      const teamB = match.teamB || [];
+
+      // Count teamed pairs within each team
+      if (teamA.length === 2) incrementPairCount(teamed, teamA[0], teamA[1]);
+      if (teamB.length === 2) incrementPairCount(teamed, teamB[0], teamB[1]);
+
+      // Count opposed pairs between teams
+      for (const a of teamA) {
+        for (const b of teamB) incrementPairCount(opposed, a, b);
+      }
     }
+  }
+
+  return { teamed, opposed };
+}
+
+function incrementPairCount(map, playerA, playerB) {
+  const key = [playerA, playerB].sort().join("|");
+  map.set(key, (map.get(key) || 0) + 1);
+}
+
+function getPairCount(map, playerA, playerB) {
+  const key = [playerA, playerB].sort().join("|");
+  return map.get(key) || 0;
+}
+
+/**
+ * Compute cost for a pairing arrangement.
+ * Cost is a tuple { opposed, teamed } for comparison: lower opposed first, then lower teamed.
+ */
+function computePairingCost(matches, freq) {
+  let opposed = 0;
+  let teamed = 0;
+
+  for (const match of matches) {
+    const teamA = match.teamA;
+    const teamB = match.teamB;
+
+    // Teamed pairs (within each team)
+    teamed += getPairCount(freq.teamed, teamA[0], teamA[1]);
+    teamed += getPairCount(freq.teamed, teamB[0], teamB[1]);
+
+    // Opposed pairs (between teams)
+    opposed += getPairCount(freq.opposed, teamA[0], teamB[0]);
+    opposed += getPairCount(freq.opposed, teamA[0], teamB[1]);
+    opposed += getPairCount(freq.opposed, teamA[1], teamB[0]);
+    opposed += getPairCount(freq.opposed, teamA[1], teamB[1]);
+  }
+
+  return { opposed, teamed };
+}
+
+/**
+ * Compare two cost tuples: lower opposed first, then lower teamed.
+ * Returns negative if a < b, positive if a > b, 0 if equal.
+ */
+function compareCost(a, b) {
+  if (a.opposed !== b.opposed) return a.opposed - b.opposed;
+  return a.teamed - b.teamed;
+}
+
+/**
+ * Enumerate all ways to split 8 players into 2 matches of 2 teams of 2.
+ * Returns array of { matches: [{teamA, teamB}, {teamA, teamB}] }.
+ */
+function generateAllPairingArrangements(players) {
+  const arrangements = [];
+  const playerIds = players.map((p) => p.id);
+
+  // Generate all ways to partition 8 players into 2 groups of 4
+  const groupPairs = partitionIntoTwoGroups(playerIds, 4);
+
+  for (const [group1, group2] of groupPairs) {
+    // For each group of 4, generate all ways to partition into 2 teams of 2
+    const teams1 = partitionIntoTwoTeams(group1);
+    const teams2 = partitionIntoTwoTeams(group2);
+
+    for (const [teamA1, teamB1] of teams1) {
+      for (const [teamA2, teamB2] of teams2) {
+        arrangements.push({
+          matches: [
+            { teamA: teamA1, teamB: teamB1 },
+            { teamA: teamA2, teamB: teamB2 }
+          ]
+        });
+      }
+    }
+  }
+
+  // Deduplicate: since matches are unordered and teams within a match are unordered,
+  // we normalize each arrangement and deduplicate.
+  const seen = new Set();
+  const unique = [];
+
+  for (const arr of arrangements) {
+    const key = normalizeArrangement(arr.matches);
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(arr);
+    }
+  }
+
+  return unique;
+}
+
+/**
+ * Partition a list of players into two groups of the specified size.
+ * Returns array of [group1, group2] tuples.
+ */
+function partitionIntoTwoGroups(players, groupSize) {
+  if (players.length !== groupSize * 2) return [];
+
+  const result = [];
+  const first = players[0];
+  const rest = players.slice(1);
+
+  // Choose groupSize-1 more players for group1 (first player is always in group1)
+  function chooseGroup1(remaining, count) {
+    if (count === 0) {
+      // group1 is complete, group2 is what's left
+      const group1 = [first]; // placeholder, will be filled
+      return [group1, remaining];
+    }
+
+    const results = [];
+    for (let i = 0; i < remaining.length; i++) {
+      const next = remaining[i];
+      const afterNext = remaining.slice(i + 1);
+      const subResults = chooseGroup1WithRest(afterNext, count - 1, [next]);
+      for (const subResult of subResults) {
+        results.push(subResult);
+      }
+    }
+    return results;
+  }
+
+  function chooseGroup1WithRest(remaining, count, chosen) {
+    if (count === 0) {
+      const group1 = [first, ...chosen];
+      const group2 = [...remaining];
+      return [[group1, group2]];
+    }
+
+    const results = [];
+    for (let i = 0; i < remaining.length; i++) {
+      const next = remaining[i];
+      const afterNext = remaining.slice(i + 1);
+      const subResults = chooseGroup1WithRest(afterNext, count - 1, [...chosen, next]);
+      for (const subResult of subResults) {
+        results.push(subResult);
+      }
+    }
+    return results;
+  }
+
+  return chooseGroup1(rest, groupSize - 1);
+}
+
+/**
+ * Partition 4 players into two teams of 2.
+ * Returns array of [teamA, teamB] tuples.
+ */
+function partitionIntoTwoTeams(players) {
+  if (players.length !== 4) return [];
+
+  const [p1, p2, p3, p4] = players;
+  // Possible pairings: (p1p2 vs p3p4), (p1p3 vs p2p4), (p1p4 vs p2p3)
+  return [
+    [[p1, p2], [p3, p4]],
+    [[p1, p3], [p2, p4]],
+    [[p1, p4], [p2, p3]]
   ];
+}
+
+/**
+ * Normalize an arrangement for deduplication.
+ * Sort teams within each match, sort matches, sort players within teams.
+ */
+function normalizeArrangement(matches) {
+  const normalized = matches.map((match) => {
+    const teamA = [...match.teamA].sort();
+    const teamB = [...match.teamB].sort();
+    // Sort teams so teamA < teamB lexicographically
+    const teamAStr = teamA.join(",");
+    const teamBStr = teamB.join(",");
+    return teamAStr < teamBStr
+      ? [teamAStr, teamBStr]
+      : [teamBStr, teamAStr];
+  });
+
+  // Sort matches
+  normalized.sort();
+
+  return normalized.flat().join(";");
+}
+
+/**
+ * Generate pairings based on frequency logic.
+ * Finds the arrangement that minimizes opposed pairs first, then teamed pairs.
+ */
+function generatePairingsByFrequency() {
+  const freq = buildPairFrequency();
+  const arrangements = generateAllPairingArrangements(state.players);
+
+  let bestArrangement = null;
+  let bestCost = null;
+
+  for (const arr of arrangements) {
+    const cost = computePairingCost(arr.matches, freq);
+    if (bestCost === null || compareCost(cost, bestCost) < 0) {
+      bestCost = cost;
+      bestArrangement = arr;
+    }
+  }
+
+  return bestArrangement.matches;
+}
+
+/**
+ * Generate pairings with Ben and Geert constrained to the same match.
+ * Used for the one-off constraint in the first new round.
+ * Returns { matches: [{teamA, teamB}, {teamA, teamB}], benGeertMatchIndex: 0|1 }.
+ */
+function generatePairingsWithBenGeertConstraint() {
+  const freq = buildPairFrequency();
+  const arrangements = generateAllPairingArrangements(state.players);
+
+  // Filter arrangements where Ben and Geert are in the same match
+  const validArrangements = arrangements.filter((arr) => {
+    for (const match of arr.matches) {
+      const players = [...match.teamA, ...match.teamB];
+      if (players.includes("ben") && players.includes("geert")) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  if (validArrangements.length === 0) {
+    // Fallback: if no valid arrangement exists, use the normal frequency logic
+    return { matches: generatePairingsByFrequency(), benGeertMatchIndex: null };
+  }
+
+  // Find the best arrangement among the valid ones
+  let bestArrangement = null;
+  let bestCost = null;
+
+  for (const arr of validArrangements) {
+    const cost = computePairingCost(arr.matches, freq);
+    if (bestCost === null || compareCost(cost, bestCost) < 0) {
+      bestCost = cost;
+      bestArrangement = arr;
+    }
+  }
+
+  // Find which match index Ben and Geert are in
+  let benGeertMatchIndex = null;
+  for (let i = 0; i < bestArrangement.matches.length; i++) {
+    const match = bestArrangement.matches[i];
+    const players = [...match.teamA, ...match.teamB];
+    if (players.includes("ben") && players.includes("geert")) {
+      benGeertMatchIndex = i;
+      break;
+    }
+  }
+
+  return { matches: bestArrangement.matches, benGeertMatchIndex };
 }
 
 function earlyLoad(match, statsById) {
   return [...match.teamA, ...match.teamB].reduce((sum, playerId) => {
     return sum + (statsById.get(playerId)?.early || 0);
   }, 0);
+}
+
+/**
+ * Compute timing cost for split rounds, factoring in player preferences.
+ * Preferences: Philip prefers 19:00 (early), Geert prefers 20:30 (late).
+ * Cost is a tuple { earlyLoad, preferencePenalty } for comparison:
+ * - Lower earlyLoad first (balance 19:00 appearances)
+ * - Then lower preferencePenalty (honor preferences)
+ */
+function computeTimingCost(matches, statsById) {
+  // matches[0] is early (19:00), matches[1] is late (20:30)
+  const earlyMatch = matches[0];
+  const lateMatch = matches[1];
+
+  // Early load: sum of 19:00 appearances in the early match
+  const earlyLoadValue = earlyLoad(earlyMatch, statsById);
+
+  // Preference penalty: penalize if Philip is in late match or Geert is in early match
+  let preferencePenalty = 0;
+  const earlyPlayers = [...earlyMatch.teamA, ...earlyMatch.teamB];
+  const latePlayers = [...lateMatch.teamA, ...lateMatch.teamB];
+
+  // Philip (philip) prefers 19:00 → penalize if in late match
+  if (latePlayers.includes("philip")) preferencePenalty += 10;
+
+  // Geert (geert) prefers 20:30 → penalize if in early match
+  if (earlyPlayers.includes("geert")) preferencePenalty += 10;
+
+  return { earlyLoad: earlyLoadValue, preferencePenalty };
+}
+
+/**
+ * Compare two timing cost tuples: lower earlyLoad first, then lower preferencePenalty.
+ */
+function compareTimingCost(a, b) {
+  if (a.earlyLoad !== b.earlyLoad) return a.earlyLoad - b.earlyLoad;
+  return a.preferencePenalty - b.preferencePenalty;
+}
+
+/**
+ * Check if this is the first round of the new competition.
+ * Returns true if there are no rounds with date >= NEW_COMPETITION_START_DATE.
+ */
+function isFirstNewRound() {
+  return !state.rounds.some((round) => round.date >= NEW_COMPETITION_START_DATE);
+}
+
+/**
+ * Find the best arrangement for split rounds, factoring in timing preferences.
+ * Returns the index of the match that should be early (19:00).
+ */
+function findBestSplitArrangement(matches, statsById) {
+  // Try both arrangements: matches[0] early vs matches[1] early
+  const arrangement1 = [matches[0], matches[1]]; // matches[0] early
+  const arrangement2 = [matches[1], matches[0]]; // matches[1] early
+
+  const cost1 = computeTimingCost(arrangement1, statsById);
+  const cost2 = computeTimingCost(arrangement2, statsById);
+
+  // Return 0 if arrangement1 is better, 1 if arrangement2 is better
+  return compareTimingCost(cost1, cost2) <= 0 ? 0 : 1;
 }
 
 async function generateRound() {
@@ -420,7 +755,21 @@ async function generateRound() {
 
 function createRound(date, kind) {
   const statsById = new Map(computeStats().map((row) => [row.id, row]));
-  const pairings = generatePairings();
+
+  // Check if this is the first new round (one-off Ben/Geert constraint)
+  const isFirstRound = isFirstNewRound();
+  let pairings;
+  let benGeertMatchIndex = null;
+
+  if (isFirstRound && kind === "split") {
+    // One-off constraint: Ben and Geert must be in the 20:30 match
+    const result = generatePairingsWithBenGeertConstraint();
+    pairings = result.matches;
+    benGeertMatchIndex = result.benGeertMatchIndex;
+  } else {
+    pairings = generatePairingsByFrequency();
+  }
+
   let matches = pairings.map((pairing, index) => ({
     id: crypto.randomUUID(),
     time: "19:00",
@@ -438,14 +787,23 @@ function createRound(date, kind) {
   }));
 
   if (kind === "split") {
-    const firstLoad = earlyLoad(matches[0], statsById);
-    const secondLoad = earlyLoad(matches[1], statsById);
-    const earlyIndex = firstLoad <= secondLoad ? 0 : 1;
-    matches = matches
-      .map((match, index) => ({
+    if (isFirstRound && benGeertMatchIndex !== null) {
+      // Force Ben/Geert match to 20:30, other match to 19:00
+      matches = matches.map((match, index) => ({
+        ...match,
+        time: index === benGeertMatchIndex ? "20:30" : "19:00"
+      }));
+    } else {
+      // Use timing cost function to decide which match gets 19:00
+      const earlyIndex = findBestSplitArrangement(matches, statsById);
+      matches = matches.map((match, index) => ({
         ...match,
         time: index === earlyIndex ? "19:00" : "20:30"
-      }))
+      }));
+    }
+
+    // Sort by time and reassign courts
+    matches = matches
       .sort((a, b) => a.time.localeCompare(b.time))
       .map((match, index) => ({
         ...match,
@@ -538,33 +896,34 @@ function renderLeaderboard(stats = computeStats()) {
   });
 }
 
+// Renders the new-competition rounds into the "Volgende donderdag" panel.
+// All rounds (scheduled or fully scored) live here and are fully editable,
+// including H1 scores, H2 team dropdowns and substitutes.
 function renderRounds() {
   els.rounds.replaceChildren();
 
-  if (!state.rounds.length) {
+  const newRounds = state.rounds.filter((round) => round.date >= NEW_COMPETITION_START_DATE);
+
+  if (!newRounds.length) {
     const empty = document.createElement("p");
-    empty.className = "empty";
-    empty.textContent = "Nog geen rondes. Maak de eerste donderdag aan om te starten.";
+    empty.className = "upcoming-empty";
+    empty.textContent = "Nog geen ronde voor de nieuwe competitie. Gebruik de knop hierboven om de eerste ronde te maken.";
     els.rounds.append(empty);
     return;
   }
 
-  const sortedRounds = [...state.rounds].sort((a, b) => b.date.localeCompare(a.date));
+  const sortedRounds = [...newRounds].sort((a, b) => a.date.localeCompare(b.date));
   for (const round of sortedRounds) {
     const section = document.createElement("section");
-    section.className = "round";
+    section.className = "upcoming-round";
 
     const header = document.createElement("div");
     header.className = "round-header";
-    const roundStatusLabel = round.matches.every(hasCompleteScore) ? "Gespeelde ronde" : "Volgende ronde";
+    const roundStatusLabel = round.matches.every(hasCompleteScore) ? "Gespeelde ronde" : "Gepland";
     header.innerHTML = `
       <div>
         <p class="eyebrow">${roundStatusLabel}</p>
         <h3>${formatDate(round.date)}</h3>
-      </div>
-      <div class="round-actions">
-        <button class="small primary admin-only" data-publish-round type="button">Scores opslaan</button>
-        <button class="small ghost danger admin-only" data-delete-round="${round.id}" type="button">Verwijderen</button>
       </div>
     `;
     section.append(header);
@@ -812,7 +1171,12 @@ els.generateRound.addEventListener("click", async () => {
     alert("Koppel dit apparaat eerst in Website koppelen. Daarna maakt deze knop de ronde en slaat alles op.");
     return;
   }
-  if (state.rounds.some((round) => round.matches.some((match) => !hasCompleteScore(match)))) {
+  // Only block if there is an unscored round in the NEW competition.
+  // Old-competition rounds (e.g. the unscored 2026-12-10 round) are archived
+  // and must not prevent generating the new competition's first round.
+  if (state.rounds
+    .filter((round) => round.date >= NEW_COMPETITION_START_DATE)
+    .some((round) => round.matches.some((match) => !hasCompleteScore(match)))) {
     alert("Vul eerst alle scores van de geplande rondes in.");
     return;
   }
@@ -824,14 +1188,6 @@ els.connectGitHub.addEventListener("click", connectGitHub);
 els.disconnectGitHub.addEventListener("click", () => {
   localStorage.removeItem("padel-github-token");
   updatePublishStatus();
-});
-
-els.loadDemo.addEventListener("click", async () => {
-  if (!isAdmin) return;
-  if (!confirm("Zes fictieve rondes laden? Dit vervangt de huidige rondes.")) return;
-  loadDemoRounds();
-  await saveState();
-  render();
 });
 
 document.querySelectorAll("[data-round-type]").forEach((button) => {
@@ -938,22 +1294,6 @@ els.subDialog.addEventListener("close", async () => {
   render();
 });
 
-els.clearRounds.addEventListener("click", async () => {
-  if (!isAdmin) return;
-  if (!confirm("Alle rondes en scores wissen?")) return;
-  state.rounds = [];
-  await saveState();
-  render();
-});
-
-els.resetDemo.addEventListener("click", async () => {
-  if (!isAdmin) return;
-  if (!confirm("Spelers en rondes resetten?")) return;
-  state = structuredClone(defaultState);
-  await saveState();
-  render();
-});
-
 els.exportData.addEventListener("click", () => {
   if (!isAdmin) return;
   downloadTextFile("league-state.json", `${JSON.stringify(state, null, 2)}\n`, "application/json");
@@ -990,56 +1330,6 @@ els.importData.addEventListener("change", async (event) => {
     event.target.value = "";
   }
 });
-
-function loadDemoRounds() {
-  const scorePairs = [
-    [
-      [18, 10],
-      [15, 13]
-    ],
-    [
-      [16, 12],
-      [11, 17]
-    ],
-    [
-      [14, 14],
-      [18, 9]
-    ],
-    [
-      [19, 8],
-      [13, 15]
-    ],
-    [
-      [12, 16],
-      [17, 11]
-    ],
-    [
-      [18, 10],
-      [10, 18]
-    ]
-  ];
-
-  state.rounds = [];
-  [0, 1, 2, 3, 4, 5].forEach((weeksFromStart, index) => {
-    const kind = index % 3 === 0 ? "full" : "split";
-    const round = createRound(addWeeks(COMPETITION_START_DATE, weeksFromStart), kind);
-    round.matches.forEach((match, matchIndex) => {
-      const [a, b] = scorePairs[index][matchIndex];
-      // First half uses the generated fixed teams
-      match.scoreA_H1 = a;
-      match.scoreB_H1 = b;
-      // Second half: re-pair the same four players and give a demo score
-      match.teamA_H2 = [match.teamA[0], match.teamB[0]];
-      match.teamB_H2 = [match.teamA[1], match.teamB[1]];
-      match.scoreA_H2 = b;
-      match.scoreB_H2 = a;
-    });
-    if (index === 2) {
-      round.matches[0].substitutes[round.matches[0].teamA[1]] = "Demo-invaller";
-    }
-    state.rounds.unshift(round);
-  });
-}
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("service-worker.js").catch(() => {});
